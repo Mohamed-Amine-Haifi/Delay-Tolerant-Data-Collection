@@ -89,3 +89,35 @@ def count_readings() -> dict:
     counts.update({row["status"]: row["n"] for row in rows})
     counts["total"] = counts[PENDING] + counts[SYNCED]
     return counts
+
+
+def get_pending(limit: int = 500, order: str = "oldest") -> list[dict]:
+    """Return PENDING readings.
+
+    order="oldest" -> FIFO (oldest first). This is the default.
+    order="newest" -> Newest First (for Experiment 3 later).
+    """
+    directions = {"oldest": "ASC", "newest": "DESC"}
+    if order not in directions:
+        raise ValueError(f"order must be one of {list(directions)}")
+    direction = directions[order]
+    query = (
+        "SELECT * FROM readings WHERE status = ? "
+        f"ORDER BY timestamp {direction}, received_at {direction} LIMIT ?"
+    )
+    with closing(_connect()) as conn:
+        return [dict(row) for row in conn.execute(query, (PENDING, limit)).fetchall()]
+
+
+def mark_synced(reading_id: str) -> bool:
+    """Mark one reading as SYNCED.
+
+    Call this ONLY after the Cloud confirmed the reading.
+    Returns True if a row was updated.
+    """
+    with closing(_connect()) as conn, conn:
+        cursor = conn.execute(
+            "UPDATE readings SET status = ? WHERE reading_id = ? AND status = ?",
+            (SYNCED, reading_id, PENDING),
+        )
+        return cursor.rowcount == 1

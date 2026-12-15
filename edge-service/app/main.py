@@ -1,20 +1,27 @@
+import logging
 from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI, Query, Response, status
 from pydantic import BaseModel, Field
 
-from . import storage
+from . import storage, synchronization
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     storage.init_db()
+    synchronization.start_sync_loop()
     yield
+    synchronization.stop_sync_loop()
 
 
 app = FastAPI(title="Edge Service", lifespan=lifespan)
-
 
 class Reading(BaseModel):
     reading_id: str = Field(min_length=1)
