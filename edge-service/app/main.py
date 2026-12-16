@@ -5,12 +5,14 @@ from typing import Literal
 from fastapi import FastAPI, Query, Response, status
 from pydantic import BaseModel, Field
 
-from . import storage, synchronization
+from . import irrigation, storage, synchronization
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
 )
+
+irrigation_logger = logging.getLogger("edge.irrigation")
 
 
 @asynccontextmanager
@@ -23,6 +25,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Edge Service", lifespan=lifespan)
 
+
 class Reading(BaseModel):
     reading_id: str = Field(min_length=1)
     sensor_id: str = Field(min_length=1)
@@ -34,11 +37,22 @@ class Reading(BaseModel):
 @app.post("/readings", status_code=status.HTTP_201_CREATED)
 def receive_reading(reading: Reading, response: Response):
     inserted = storage.save_reading(reading.model_dump())
+
+    # Local decision: no network call, so it also works when the Cloud is down.
+    decision = irrigation.decide(reading.soil_moisture)
+    irrigation_logger.info(
+        "Sensor %s: moisture %.2f%% -> irrigation %s",
+        reading.sensor_id, reading.soil_moisture, decision,
+    )
+
     if not inserted:
         # Same reading_id received again: no new row, still a success.
         response.status_code = status.HTTP_200_OK
-        return {"status": "duplicate", "reading_id": reading.reading_id}
-    return {"status": "stored", "reading_id": reading.reading_id}
+    return {
+        "status": "stored" if inserted else "duplicate",
+        "reading_id": reading.reading_id,
+        "irrigation": decision,
+    }
 
 
 @app.get("/readings")
