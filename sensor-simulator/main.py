@@ -1,3 +1,4 @@
+import os
 import random
 import time
 import uuid
@@ -5,7 +6,7 @@ from datetime import datetime, timezone
 
 import requests
 
-EDGE_URL = "http://localhost:8001/readings"
+EDGE_URL = os.getenv("EDGE_URL", "http://localhost:8001/readings")
 SENSOR_ID = "sensor-01"
 INTERVAL_SECONDS = 5
 

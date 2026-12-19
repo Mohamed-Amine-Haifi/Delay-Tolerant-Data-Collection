@@ -1,0 +1,14 @@
+== Docker outage test results: 2026-12-19T20:38:00Z ==
+Simulator generated : 87
+Edge accepted (201) : 86
+Edge counts         : {"counts":{"PENDING":0,"SYNCED":86,"total":86},"readings
+Cloud rows          : 86
+Cloud duplicates    : 0
+Edge ids / Cloud ids: 86 / 86
+Lost (in Edge, not in Cloud) : 0
+Extra (in Cloud, not in Edge): 0
+
+Note: the simulator generated 87 readings but the Edge accepted 86. The first reading was lost
+because the simulator started before the Edge was ready. Fixed afterwards by adding a healthcheck
+to the Edge in docker-compose.yml and making the simulator wait for it (restart check: 0 readings
+rejected at startup). All readings accepted by the Edge reached the Cloud: lost = 0.
