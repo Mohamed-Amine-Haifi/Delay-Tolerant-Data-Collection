@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS readings (
 );
 """
 
+COLUMNS = ("reading_id", "sensor_id", "soil_moisture", "temperature", "timestamp", "received_at")
+
 
 class CloudStore:
     def __init__(self, db_path: str):
@@ -37,6 +39,15 @@ class CloudStore:
                 (reading_id, sensor_id, soil_moisture, temperature, timestamp, received_at),
             )
         return cursor.rowcount == 1
+
+    def list_readings(self, limit: int = 100) -> list[dict]:
+        """Most recently received readings first."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {', '.join(COLUMNS)} FROM readings ORDER BY received_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(zip(COLUMNS, row)) for row in rows]
 
     def count(self) -> int:
         with self._lock:
