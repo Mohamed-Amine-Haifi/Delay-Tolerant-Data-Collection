@@ -2,7 +2,7 @@
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Query, Response
 
 from .database import CloudStore
 from .models import ReadingIn, ReadingOut
@@ -32,6 +32,11 @@ def receive_reading(reading: ReadingIn, response: Response):
 
     response.status_code = 200
     return ReadingOut(reading_id=reading.reading_id, status="duplicate")
+
+
+@app.get("/readings")
+def list_readings(limit: int = Query(100, ge=1, le=1000)):
+    return {"readings": app.state.store.list_readings(limit)}
 
 
 @app.get("/health")
