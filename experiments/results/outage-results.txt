@@ -1,0 +1,9 @@
+== Outage test results: 2026-12-19T17:38:27Z ==
+Simulator generated : 134
+Edge accepted (201) : 134
+Edge counts         : {"counts":{"PENDING":0,"SYNCED":134,"total":134},"readin
+Cloud rows          : 134
+Cloud duplicates    : 0
+Edge ids / Cloud ids: 134 / 134
+Lost (in Edge, not in Cloud) : 0
+Extra (in Cloud, not in Edge): 0
