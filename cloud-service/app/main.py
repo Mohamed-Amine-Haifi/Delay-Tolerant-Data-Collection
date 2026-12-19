@@ -10,7 +10,7 @@ from .models import ReadingIn, ReadingOut
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.store = CloudStore(os.getenv("CLOUD_DB_PATH", "cloud.db"))
+    app.state.store = CloudStore()
     yield
     app.state.store.close()
 
